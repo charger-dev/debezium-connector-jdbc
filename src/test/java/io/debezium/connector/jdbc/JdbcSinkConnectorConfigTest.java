@@ -107,6 +107,30 @@ public class JdbcSinkConnectorConfigTest {
     }
 
     @Test
+    public void testSnowflakeCsvDeduplicationExcludedTopicsDefaultToEmpty() {
+        final JdbcSinkConnectorConfig config = new JdbcSinkConnectorConfig(Collections.emptyMap());
+
+        assertThat(config.isSnowflakeCsvDeduplicationExcludedTopic("server.schema.table")).isFalse();
+    }
+
+    @Test
+    public void testSnowflakeCsvDeduplicationExcludedTopics() {
+        final Map<String, String> properties = new HashMap<>();
+        properties.put(
+                JdbcSinkConnectorConfig.SNOWFLAKE_CSV_DEDUPLICATION_EXCLUDED_TOPICS,
+                "charger-prod.solarwinds_494.ResponseTime_CS_cur,server.schema.other_table");
+
+        final JdbcSinkConnectorConfig config = new JdbcSinkConnectorConfig(properties);
+
+        assertThat(config.validateAndRecord(
+                List.of(JdbcSinkConnectorConfig.SNOWFLAKE_CSV_DEDUPLICATION_EXCLUDED_TOPICS_FIELD),
+                LOGGER::error)).isTrue();
+        assertThat(config.isSnowflakeCsvDeduplicationExcludedTopic("charger-prod.solarwinds_494.ResponseTime_CS_cur")).isTrue();
+        assertThat(config.isSnowflakeCsvDeduplicationExcludedTopic("server.schema.other_table")).isTrue();
+        assertThat(config.isSnowflakeCsvDeduplicationExcludedTopic("server.schema.table")).isFalse();
+    }
+
+    @Test
     public void testNonDefaultSqlSelverIdentityTableNamesProperty() {
         final Map<String, String> properties = new HashMap<>();
         properties.put(JdbcSinkConnectorConfig.SQLSERVER_IDENTITY_INSERT, "true");

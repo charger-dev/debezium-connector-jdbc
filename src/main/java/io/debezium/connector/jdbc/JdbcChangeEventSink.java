@@ -537,8 +537,16 @@ public class JdbcChangeEventSink implements ChangeEventSink {
             return dialect.getCSVDeleteStatements(table, record, csvFilePath, record.getKeyFieldNames());
         }
         else {
-            boolean performDeduplication = io.debezium.connector.jdbc.util.KafkaUtils.willConsumeAllRemainingRecords(
-                    record, config.getKafkaBootstrapServers(), bulkSize);
+            boolean performDeduplication = false;
+
+            if (config.isSnowflakeCsvDeduplicationExcludedTopic(record.getTopicName())) {
+                LOGGER.info("Skipping Snowflake CSV full-table deduplication for excluded append-only topic {}",
+                        record.getTopicName());
+            }
+            else {
+                performDeduplication = io.debezium.connector.jdbc.util.KafkaUtils.willConsumeAllRemainingRecords(
+                        record, config.getKafkaBootstrapServers(), bulkSize);
+            }
 
             return dialect.getCSVUpsertStatements(table, record, csvFilePath, record.getKeyFieldNames(), record.getNonKeyFieldNames(), performDeduplication);
         }

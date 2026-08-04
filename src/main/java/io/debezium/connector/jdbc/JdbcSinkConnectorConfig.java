@@ -79,6 +79,7 @@ public class JdbcSinkConnectorConfig {
     public static final String USE_REDUCTION_BUFFER = "use.reduction.buffer";
     public static final String FILTER_BASED_ON_BUSINESS = "filter.business";
     public static final String KAFKA_BOOTSTRAP_SERVERS = "kafka.bootstrap.servers";
+    public static final String SNOWFLAKE_CSV_DEDUPLICATION_EXCLUDED_TOPICS = "snowflake.csv.deduplication.excluded.topics";
 
     // todo add support for the ValueConverter contract
 
@@ -371,6 +372,15 @@ public class JdbcSinkConnectorConfig {
             .withDefault("kafka.dart-prod.svc.cluster.local:9092")
             .withDescription("Comma-separated list of host and port pairs that are the addresses of the Kafka brokers used to check topic offsets.");
 
+    public static final Field SNOWFLAKE_CSV_DEDUPLICATION_EXCLUDED_TOPICS_FIELD = Field.create(SNOWFLAKE_CSV_DEDUPLICATION_EXCLUDED_TOPICS)
+            .withDisplayName("Snowflake CSV deduplication excluded topics")
+            .withType(Type.LIST)
+            .withGroup(Field.createGroupEntry(Field.Group.CONNECTOR_ADVANCED, 6))
+            .withWidth(ConfigDef.Width.LONG)
+            .withImportance(ConfigDef.Importance.MEDIUM)
+            .withDefault("")
+            .withDescription("Comma-separated list of append-only Kafka topics that should skip Snowflake CSV full-table deduplication.");
+
     protected static final ConfigDefinition CONFIG_DEFINITION = ConfigDefinition.editor()
             .connector(
                     CONNECTION_URL_FIELD,
@@ -401,7 +411,8 @@ public class JdbcSinkConnectorConfig {
                     FIELD_INCLUDE_LIST_FIELD,
                     FIELD_EXCLUDE_LIST_FIELD,
                     FILTER_BASED_ON_BUSINESS_FIELD,
-                    KAFKA_BOOTSTRAP_SERVERS_FIELD)
+                    KAFKA_BOOTSTRAP_SERVERS_FIELD,
+                    SNOWFLAKE_CSV_DEDUPLICATION_EXCLUDED_TOPICS_FIELD)
             .create();
 
     /**
@@ -581,6 +592,7 @@ public class JdbcSinkConnectorConfig {
     private FieldNameFilter fieldsFilter;
     private String connectionPrivateKey;
     private long filterBusiness;
+    private final Set<String> snowflakeCsvDeduplicationExcludedTopics;
 
     private final long batchSize;
 
@@ -606,6 +618,9 @@ public class JdbcSinkConnectorConfig {
         this.batchSize = config.getLong(BATCH_SIZE_FIELD);
         this.useReductionBuffer = config.getBoolean(USE_REDUCTION_BUFFER_FIELD);
         this.filterBusiness = config.getInteger(FILTER_BASED_ON_BUSINESS_FIELD);
+        this.snowflakeCsvDeduplicationExcludedTopics = Strings.setOf(
+                config.getString(SNOWFLAKE_CSV_DEDUPLICATION_EXCLUDED_TOPICS_FIELD),
+                String::trim);
 
         String fieldExcludeList = config.getString(FIELD_EXCLUDE_LIST);
         String fieldIncludeList = config.getString(FIELD_INCLUDE_LIST);
@@ -717,6 +732,10 @@ public class JdbcSinkConnectorConfig {
 
     public String getKafkaBootstrapServers() {
         return config.getString(KAFKA_BOOTSTRAP_SERVERS_FIELD);
+    }
+
+    public boolean isSnowflakeCsvDeduplicationExcludedTopic(String topic) {
+        return snowflakeCsvDeduplicationExcludedTopics.contains(topic);
     }
 
     /** makes {@link org.hibernate.cfg.Configuration} from connector config

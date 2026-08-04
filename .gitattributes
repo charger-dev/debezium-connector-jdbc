@@ -18,6 +18,8 @@
 *.header text
 *.groovy text
 *.css text
+*.sh text eol=lf
+Dockerfile text eol=lf
 
 # Specify we want Java-friendly readable chunk headers for diff:
 

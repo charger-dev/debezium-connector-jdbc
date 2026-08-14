@@ -29,7 +29,7 @@
 
         <!-- Other artifact versions -->
         <version.hibernate>6.4.8.Final</version.hibernate>
-        <version.c3p0>0.9.5.5</version.c3p0>
+        <version.c3p0>0.12.0</version.c3p0>
         <version.assertjdb>2.0.2</version.assertjdb>
 
         <!--
